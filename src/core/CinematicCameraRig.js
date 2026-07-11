@@ -1,4 +1,21 @@
 import * as THREE from "three";
+import { GROUND_LEVEL } from "../gameplay/WitnessStone.js";
+
+// Kamera artık dev bir monolite değil, yerdeki 25 cm'lik çakıla bakıyor.
+// Çağ config'lerindeki preset'ler eski dev ölçek için yazıldığından burada
+// taş ölçeğine indirgenir: bakış noktası taşa kilitlenir, yarıçap küçültülür,
+// polar açı yere bastırılır. Sonuç: taş küçücük, dünya devasa.
+const STONE_FOCUS = Object.freeze({
+  lookAt: [0, GROUND_LEVEL + 0.07, 0],
+  radiusScale: 0.075,
+  minRadius: 1.1,
+  maxRadius: 4.2,
+  polarLift: 0.3,
+  minPolar: 1.15,
+  maxPolar: 1.5,
+});
+const RADIUS_LIMITS = Object.freeze({ min: 0.6, max: 7 });
+const POLAR_LIMITS = Object.freeze({ min: 0.55, max: 1.52 });
 
 export class CinematicCameraRig {
   constructor(camera, canvas) {
@@ -7,9 +24,9 @@ export class CinematicCameraRig {
     this.enabled = true;
     this.dragging = false;
     this.pointer = { x: 0, y: 0 };
-    this.current = { radius: 20, polar: 1.02, azimuth: 0.55 };
+    this.current = { radius: 1.9, polar: 1.32, azimuth: 0.55 };
     this.target = { ...this.current };
-    this.lookAt = new THREE.Vector3(0, 1.2, 0);
+    this.lookAt = new THREE.Vector3().fromArray(STONE_FOCUS.lookAt);
     this.targetLookAt = this.lookAt.clone();
     this.autoOrbitSpeed = 0.025;
     this.shakeStrength = 0;
@@ -26,10 +43,23 @@ export class CinematicCameraRig {
   }
 
   setPreset(preset = {}, immediate = false) {
-    this.target.radius = preset.radius ?? this.target.radius;
-    this.target.polar = preset.polar ?? this.target.polar;
+    if (preset.radius !== undefined) {
+      this.target.radius = THREE.MathUtils.clamp(
+        preset.radius * STONE_FOCUS.radiusScale,
+        STONE_FOCUS.minRadius,
+        STONE_FOCUS.maxRadius,
+      );
+    }
+    if (preset.polar !== undefined) {
+      this.target.polar = THREE.MathUtils.clamp(
+        preset.polar + STONE_FOCUS.polarLift,
+        STONE_FOCUS.minPolar,
+        STONE_FOCUS.maxPolar,
+      );
+    }
     this.target.azimuth = preset.azimuth ?? this.target.azimuth;
-    if (preset.lookAt) this.targetLookAt.fromArray(preset.lookAt);
+    // Çağların kendi lookAt hedefleri yok sayılır; kamera daima taşa kilitli.
+    this.targetLookAt.fromArray(STONE_FOCUS.lookAt);
     if (preset.autoOrbitSpeed !== undefined) this.autoOrbitSpeed = preset.autoOrbitSpeed;
 
     if (immediate) {
@@ -51,9 +81,10 @@ export class CinematicCameraRig {
 
     if (!this.dragging) this.current.azimuth += this.autoOrbitSpeed * deltaTime;
 
-    const radius = THREE.MathUtils.clamp(this.current.radius, 7, 90);
-    const polar = THREE.MathUtils.clamp(this.current.polar, 0.24, 1.47);
-    const shake = this.shakeStrength;
+    const radius = THREE.MathUtils.clamp(this.current.radius, RADIUS_LIMITS.min, RADIUS_LIMITS.max);
+    const polar = THREE.MathUtils.clamp(this.current.polar, POLAR_LIMITS.min, POLAR_LIMITS.max);
+    // Yakın plan ölçeğinde sarsıntı metre cinsinden çok sert kalır; yumuşatılır.
+    const shake = this.shakeStrength * 0.35;
     this.shakeStrength *= Math.exp(-deltaTime * 6.5);
 
     this.camera.position.set(
@@ -87,7 +118,7 @@ export class CinematicCameraRig {
     const deltaX = event.clientX - this.pointer.x;
     const deltaY = event.clientY - this.pointer.y;
     this.target.azimuth -= deltaX * 0.006;
-    this.target.polar = THREE.MathUtils.clamp(this.target.polar - deltaY * 0.004, 0.24, 1.47);
+    this.target.polar = THREE.MathUtils.clamp(this.target.polar - deltaY * 0.004, POLAR_LIMITS.min, POLAR_LIMITS.max);
     this.pointer.x = event.clientX;
     this.pointer.y = event.clientY;
   }
@@ -99,7 +130,7 @@ export class CinematicCameraRig {
   handleWheel(event) {
     if (!this.enabled) return;
     event.preventDefault();
-    this.target.radius = THREE.MathUtils.clamp(this.target.radius + event.deltaY * 0.018, 7, 90);
+    this.target.radius = THREE.MathUtils.clamp(this.target.radius + event.deltaY * 0.0025, RADIUS_LIMITS.min, RADIUS_LIMITS.max);
   }
 
   destroy() {

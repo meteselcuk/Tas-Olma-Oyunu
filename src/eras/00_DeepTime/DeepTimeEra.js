@@ -7,7 +7,7 @@ export default class DeepTimeEra extends BaseEra {
     addTerrain(this, { color: 0x384d3b, amplitude: 1.6, tint: 0x7ea68b });
     addSkyLight(this, { sky: 0x8ba9a1, ground: 0x1c231d, intensity: 1.55 });
     addSun(this, { color: 0xe7d2a2, intensity: 3.8, position: [-42, 46, 18] });
-    addForest(this, { count: 110, seed: 111, radius: 82, crownColor: 0x1d3b28, trunkColor: 0x3d3022, amplitude: 1.6, windStrength: 0.055 });
+    await addForest(this, { count: 110, seed: 111, radius: 82, amplitude: 1.6 });
     addRocks(this, { count: 68, seed: 112, radius: 84, color: 0x4f574e, amplitude: 1.6 });
 
     const random = seededRandom(113);

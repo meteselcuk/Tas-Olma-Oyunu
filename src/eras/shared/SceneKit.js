@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { TREE_MODEL_PATH } from "../../core/AssetManager.js";
 import { InstancedMeshFactory } from "../../core/InstancedMeshFactory.js";
 import { CustomParticle } from "../../vfx/CustomParticle.js";
 
@@ -105,38 +106,39 @@ export function addInstancedBoxes(era, { transforms, color, roughness = 0.86, na
   return mesh;
 }
 
-export function addForest(
+export async function addForest(
   era,
-  { count = 90, seed = 1, radius = 72, trunkColor = 0x463522, crownColor = 0x24442e, amplitude = 1, windStrength = 0.035 } = {},
+  { count = 90, seed = 1, radius = 72, amplitude = 1, minHeight = 4.5, maxHeight = 8.5 } = {},
 ) {
+  // Model bir kez yüklenir (AssetManager önbelleği), ardından tüm orman
+  // InstancedMesh ile çoğaltılır. Model yüksekliği normalize edilir; böylece
+  // tree.glb hangi ölçekte üretilmiş olursa olsun ağaçlar doğru boyda kalır.
+  const model = await era.context.assets.loadModel("tree", TREE_MODEL_PATH, { shape: "tree" });
+  const bounds = new THREE.Box3().setFromObject(model);
+  const modelHeight = Math.max(bounds.max.y - bounds.min.y, 0.001);
+
   const random = seededRandom(seed);
-  const trunks = [];
-  const crowns = [];
+  const transforms = [];
   for (let index = 0; index < count; index += 1) {
     const angle = random() * Math.PI * 2;
     const distance = 14 + Math.sqrt(random()) * (radius - 14);
     const x = Math.cos(angle) * distance;
     const z = Math.sin(angle) * distance;
-    const height = 3.5 + random() * 5.5;
-    const y = terrainHeight(x, z, amplitude);
-    trunks.push({ position: [x, y + height * 0.32, z], rotation: [0, random() * Math.PI, 0], scale: [0.45, height * 0.64, 0.45] });
-    crowns.push({ position: [x, y + height * 0.86, z], rotation: [0, random() * Math.PI, 0], scale: [2 + random(), height * 0.72, 2 + random()] });
+    const scale = (minHeight + random() * (maxHeight - minHeight)) / modelHeight;
+    transforms.push({
+      position: [x, terrainHeight(x, z, amplitude) - bounds.min.y * scale, z],
+      rotation: [0, random() * Math.PI * 2, 0],
+      scale,
+    });
   }
 
-  const trunkMesh = InstancedMeshFactory.create({
-    geometry: new THREE.CylinderGeometry(0.5, 0.7, 1, 8),
-    material: era.createMaterial({ color: trunkColor, roughness: 1 }),
-    transforms: trunks,
-    name: "InstancedForestTrunks",
+  const forest = await era.context.assets.createInstancedModel("tree", TREE_MODEL_PATH, {
+    transforms,
+    name: "GLTFForest",
+    fallbackOptions: { shape: "tree" },
   });
-  const crownMesh = InstancedMeshFactory.create({
-    geometry: new THREE.ConeGeometry(0.8, 1, 9),
-    material: era.createMaterial({ color: crownColor, roughness: 0.95 }, { windStrength }),
-    transforms: crowns,
-    name: "InstancedForestCrowns",
-  });
-  era.add(trunkMesh, crownMesh);
-  return [trunkMesh, crownMesh];
+  era.add(forest);
+  return forest;
 }
 
 export function addPeople(
