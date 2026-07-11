@@ -27,7 +27,7 @@ npm test
 npm run build
 ```
 
-`main` dalına gönderilen her commit, `.github/workflows/deploy-pages.yml` üzerinden test edilip GitHub Pages'a otomatik yayınlanır.
+İlk yayında GitHub deposunda `Settings → Pages → Source: GitHub Actions` seçilmelidir. Bundan sonra `main` dalına gönderilen her commit, `.github/workflows/deploy-pages.yml` üzerinden test edilip GitHub Pages'a otomatik yayınlanır. Pages henüz açık değilse iş akışı build'i doğrular ve yayın adımını açıklayıcı bir bildirimle atlar.
 
 ## Mimari
 
