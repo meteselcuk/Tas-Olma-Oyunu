@@ -2,6 +2,11 @@ import * as THREE from "three";
 import { MANUAL_PBR_PATHS } from "../core/AssetManager.js";
 import { applyManualShader, updateManualShader } from "../vfx/Shaders.js";
 
+// SceneKit.terrainHeight sahne merkezinde bu kotta düzleşir; taş buraya oturur.
+export const GROUND_LEVEL = -0.35;
+// 25 cm çap => 0.125 m yarıçap.
+export const STONE_RADIUS = 0.125;
+
 const REACTIONS = {
   move: ["Bacak bulunamadı.", "Yol hazır. Yolculuk özelliği lisans dışında.", "Koordinatların fikrini değiştirmedi."],
   jump: ["Yerçekimi teklifini yine reddetmedi.", "Kas sistemi yüklenemedi.", "Zıplama animasyonu taşın hayal gücünde oynatıldı."],
@@ -27,36 +32,40 @@ export class WitnessStone {
   }
 
   async init() {
-    const geometry = new THREE.DodecahedronGeometry(1.65, 3);
+    // 25 cm çapında, oval ve basık bir dere taşı: yarıçap 0.125 m, ardından
+    // Y/Z eksenlerinde ezilerek yassı çakıl formu geometriye işlenir.
+    const geometry = new THREE.DodecahedronGeometry(STONE_RADIUS, 3);
     const positions = geometry.attributes.position;
     for (let index = 0; index < positions.count; index += 1) {
       const vertex = new THREE.Vector3().fromBufferAttribute(positions, index);
-      const distortion = 0.9 + Math.sin(index * 12.9898) * 0.055 + Math.cos(index * 4.37) * 0.035;
+      const distortion = 0.96 + Math.sin(index * 12.9898) * 0.03 + Math.cos(index * 4.37) * 0.02;
       vertex.multiplyScalar(distortion);
       positions.setXYZ(index, vertex.x, vertex.y, vertex.z);
     }
+    geometry.scale(1, 0.55, 0.8);
     geometry.computeVertexNormals();
 
     const material = await this.assets.loadPBRMaterial("witness-stone", MANUAL_PBR_PATHS.stone, {
       color: 0x756d5e,
-      roughness: 0.92,
+      roughness: 0.95,
       repeat: [2, 2],
     });
     material.envMapIntensity = 0.72;
     applyManualShader(material, { tint: 0xb4aa96, tintStrength: 0.08 });
     this.mesh = new THREE.Mesh(geometry, material);
-    this.mesh.position.y = 1.28;
+    // Taş toprağa hafifçe gömülü: yarı yüksekliğinden biraz daha az yukarıda.
+    this.mesh.position.y = GROUND_LEVEL + STONE_RADIUS * 0.55 * 0.78;
     this.mesh.rotation.set(-0.12, 0.55, 0.08);
     this.mesh.castShadow = true;
     this.mesh.receiveShadow = true;
     this.root.add(this.mesh);
 
     const marker = new THREE.Mesh(
-      new THREE.RingGeometry(2.15, 2.28, 64),
+      new THREE.RingGeometry(0.19, 0.23, 48),
       new THREE.MeshBasicMaterial({ color: 0xf6bd5b, transparent: true, opacity: 0.35, side: THREE.DoubleSide }),
     );
     marker.rotation.x = -Math.PI / 2;
-    marker.position.y = 0.05;
+    marker.position.y = GROUND_LEVEL + 0.006;
     this.root.add(marker);
     return this;
   }
@@ -78,7 +87,8 @@ export class WitnessStone {
   launch() {
     if (this.flying) return;
     this.flying = true;
-    this.velocity.set(1.8, 11.5, -1.3);
+    // Küçük çakıl ölçeğinde final fırlatışı: kadraja uygun, daha alçak bir yay.
+    this.velocity.set(0.9, 5.5, -0.7);
     this.angularVelocity.set(2.8, 1.9, 2.2);
   }
 

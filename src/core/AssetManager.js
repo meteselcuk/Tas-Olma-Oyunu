@@ -27,6 +27,9 @@ export const MANUAL_PBR_PATHS = Object.freeze({
 // TODO: MANUEL MÜDAHALE - Buraya lisanslı HDRI ortam haritası yolunu ekleyin.
 export const MANUAL_HDRI_PATH = null;
 
+// public/ kökünden servis edilir; kendi tree.glb dosyanızı aynı yola koymanız yeterli.
+export const TREE_MODEL_PATH = "assets/models/tree.glb";
+
 export class AssetManager {
   constructor({ renderer, eventBus } = {}) {
     this.renderer = renderer;
@@ -63,6 +66,52 @@ export class AssetManager {
       else if (node.material) node.material = node.material.clone();
     });
     return instance;
+  }
+
+  // Tek bir GLTF modelini yükleyip sahnede yüzlerce kopyasını tek draw call ile
+  // çizmek için InstancedMesh kümesi üretir. Model içindeki her Mesh düğümü,
+  // kendi yerel dönüşümü instance matrisiyle çarpılarak ayrı bir InstancedMesh olur.
+  async createInstancedModel(key, url, { transforms = [], name = `Instanced:${key}`, fallbackOptions = {} } = {}) {
+    const source = await this.loadModel(key, url, fallbackOptions);
+    source.updateMatrixWorld(true);
+
+    const instanceMatrices = transforms.map((transform) => {
+      if (transform instanceof THREE.Matrix4) return transform.clone();
+      const position = new THREE.Vector3().fromArray(transform.position ?? [0, 0, 0]);
+      const quaternion = new THREE.Quaternion().setFromEuler(
+        new THREE.Euler().fromArray([...(transform.rotation ?? [0, 0, 0]), "XYZ"]),
+      );
+      const rawScale = transform.scale ?? [1, 1, 1];
+      const scale = typeof rawScale === "number"
+        ? new THREE.Vector3().setScalar(rawScale)
+        : new THREE.Vector3().fromArray(rawScale);
+      return new THREE.Matrix4().compose(position, quaternion, scale);
+    });
+
+    const group = new THREE.Group();
+    group.name = name;
+    const matrix = new THREE.Matrix4();
+    source.traverse((node) => {
+      if (!node.isMesh) return;
+      // Materyaller klonlanır: aynı model iki çağda kullanılırsa geçiş
+      // opaklıkları birbirini ezmesin.
+      const material = Array.isArray(node.material)
+        ? node.material.map((entry) => entry.clone())
+        : node.material.clone();
+      const mesh = new THREE.InstancedMesh(node.geometry, material, instanceMatrices.length);
+      instanceMatrices.forEach((instanceMatrix, index) => {
+        matrix.multiplyMatrices(instanceMatrix, node.matrixWorld);
+        mesh.setMatrixAt(index, matrix);
+      });
+      mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.name = `${name}:${node.name || "Mesh"}`;
+      mesh.computeBoundingSphere();
+      group.add(mesh);
+    });
+    return group;
   }
 
   async loadTexture(key, url, { colorSpace = THREE.NoColorSpace, repeat = [1, 1], fallbackType = "color" } = {}) {
@@ -131,6 +180,24 @@ export class AssetManager {
   }
 
   createModelFallback(key, { color = 0xd4923a, size = [2, 2, 2], shape = "box" } = {}) {
+    if (shape === "tree") {
+      const group = new THREE.Group();
+      group.name = `Fallback:${key}`;
+      group.userData.assetFallback = true;
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.18, 0.3, 3.2, 6),
+        new THREE.MeshStandardMaterial({ color: 0x4a3623, roughness: 0.96 }),
+      );
+      trunk.position.y = 1.6;
+      const crown = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(1.6, 1),
+        new THREE.MeshStandardMaterial({ color: 0x2c5232, roughness: 0.94, flatShading: true }),
+      );
+      crown.position.y = 4.1;
+      crown.scale.y = 0.85;
+      group.add(trunk, crown);
+      return group;
+    }
     const geometry = shape === "rock" ? new THREE.DodecahedronGeometry(1, 1) : new THREE.BoxGeometry(1, 1, 1);
     const material = new THREE.MeshStandardMaterial({
       color,

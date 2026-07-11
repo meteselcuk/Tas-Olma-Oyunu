@@ -20,7 +20,9 @@ export class GameEngine {
     this.scene.background = new THREE.Color(0x0b1010);
     this.scene.fog = new THREE.Fog(0x0b1010, 25, 120);
 
-    this.camera = new THREE.PerspectiveCamera(48, 1, 0.1, 1200);
+    // Geniş açı + yakın near düzlemi: kamera yerdeki 25 cm'lik taşa yaklaşırken
+    // etraftaki dünyanın devasa görünmesini sağlayan sinematik "eziklik" lensi.
+    this.camera = new THREE.PerspectiveCamera(56, 1, 0.05, 1200);
     this.renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: quality !== "performance",
