@@ -3,81 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#090b0c" />
     <meta
       name="description"
-      content="Taş ol. Tarihin en önemli olaylarına şahit ol. Hiçbir şey yapama."
+      content="Dünya tarihinin dönüm noktalarını sabit bir taş olarak izlediğin sinematik Three.js oyunu."
     />
     <title>Taş Olma Oyunu</title>
   </head>
   <body>
-    <canvas id="world"></canvas>
-    <div id="app">
-      <section class="intro" id="intro">
-        <div class="intro__content">
-          <p class="kicker">Jeolojik sabır simülatörü</p>
-          <h1>Taş Olma Oyunu</h1>
-          <p class="intro__copy">
-            352.000 yıl boyunca insanlığın yükselişine, saçmalamasına ve finali
-            biraz abartmasına bir taş olarak şahit ol. Yapabileceğin şeyler:
-            izlemek, yanlışlıkla efsane olmak, DLC'ye para vermek.
-          </p>
-          <div class="intro__actions">
-            <button class="primary" id="startBtn">Taş Ol</button>
-            <button class="secondary" id="trailerBtn">Gerçekçi Mod</button>
-          </div>
-        </div>
-      </section>
-
-      <header class="hud is-hidden" id="hud">
-        <div>
-          <span class="hud__label">Çağ</span>
-          <strong id="eraName">Vahşi Dünya</strong>
-          <span id="eraYear">M.Ö. 352.000</span>
-        </div>
-        <div>
-          <span class="hud__label">Şahitlik</span>
-          <strong id="witnessCount">0</strong>
-          <span>olay</span>
-        </div>
-        <div>
-          <span class="hud__label">Etkileşim</span>
-          <strong id="actionCount">0</strong>
-          <span>başarısız hamle</span>
-        </div>
-      </header>
-
-      <aside class="chronicle is-hidden" id="chronicle">
-        <p class="chronicle__label">Anlık tarih notu</p>
-        <p id="eventText">Rüzgar esti. Etkilenmedin. Çünkü taşsın.</p>
-      </aside>
-
-      <nav class="controls is-hidden" id="controls" aria-label="Taş kontrolleri">
-        <button data-action="move">Hareket Et</button>
-        <button data-action="jump">Zıpla</button>
-        <button data-action="speak">Konuş</button>
-        <button data-action="protest">Protesto Et</button>
-        <button data-action="premium">Premium Taş</button>
-      </nav>
-
-      <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-      <section class="realism is-hidden" id="realism">
-        <button id="exitRealism" aria-label="Gerçekçi moddan çık"></button>
-        <p>Taşların gözü yoktur. Bu mod, oyunun en gerçekçi ve en ucuz efektidir.</p>
-      </section>
-
-      <section class="ending is-hidden" id="ending">
-        <div>
-          <p class="kicker">Son başarı</p>
-          <h2>İlk Kez Hareket Ettin</h2>
-          <p>
-            352.000 yıl bekledin. Ateş, şehir, savaş, internet, yapay zeka ve
-            kıyamet gördün. Sonunda hareket ettin: meteor seni sektirdiği için.
-          </p>
-          <button class="primary" id="restartBtn">Yeniden Taş Ol</button>
-        </div>
-      </section>
-    </div>
+    <canvas id="world" aria-label="Taş Olma Oyunu üç boyutlu tarih sahnesi"></canvas>
+    <main id="app"></main>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>
